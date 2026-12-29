@@ -273,24 +273,234 @@
     return { x: cx * CELL + CELL / 2, y: cy * CELL + CELL / 2 };
   }
 
-  function drawGrid() {
-    ctx.fillStyle = "#060e20";
+  // Seeded decorative environment data for the deep-crust cobalt mine
+  const ORE_CLUSTERS = [
+    { x: 46, y: 42, s: 1.0, a: -0.3 },
+    { x: 145, y: 18, s: 0.75, a: 0.4 },
+    { x: 410, y: 14, s: 0.85, a: -0.15 },
+    { x: 700, y: 20, s: 0.9, a: 0.2 },
+    { x: 805, y: 65, s: 1.05, a: 0.5 },
+    { x: 24, y: 310, s: 0.9, a: -0.6 },
+    { x: 816, y: 290, s: 0.95, a: 0.55 },
+    { x: 60, y: 562, s: 1.1, a: -0.2 },
+    { x: 260, y: 582, s: 0.75, a: 0.1 },
+    { x: 565, y: 580, s: 0.85, a: -0.15 },
+    { x: 785, y: 558, s: 1.15, a: 0.3 },
+  ];
+
+  const ROCK_SHARDS = [
+    { x: 0, y: 0, r: 42 }, { x: 95, y: 0, r: 28 }, { x: 250, y: 0, r: 24 },
+    { x: 520, y: 0, r: 26 }, { x: 640, y: 0, r: 22 }, { x: 840, y: 0, r: 46 },
+    { x: 0, y: 600, r: 48 }, { x: 170, y: 600, r: 28 }, { x: 420, y: 600, r: 24 },
+    { x: 680, y: 600, r: 30 }, { x: 840, y: 600, r: 50 },
+    { x: 0, y: 180, r: 22 }, { x: 0, y: 420, r: 24 },
+    { x: 840, y: 190, r: 24 }, { x: 840, y: 430, r: 26 },
+  ];
+
+  const LANTERNS = [
+    { x: 135, y: 26, phase: 0.0 },
+    { x: 420, y: 22, phase: 1.9 },
+    { x: 705, y: 26, phase: 3.7 },
+  ];
+
+  const DUST_MOTES = Array.from({ length: 34 }, (_, i) => ({
+    x: ((i * 197) % 840),
+    y: ((i * 131) % 600),
+    r: 1 + (i % 3) * 0.7,
+    speed: 6 + (i % 5) * 3.5,
+    drift: ((i * 53) % 100) / 100 * Math.PI * 2,
+  }));
+
+  function drawCobaltCrystal(x, y, scale, angle, pulse) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    // Outer bioluminescent glow
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
+    grad.addColorStop(0, `rgba(56, 200, 255, ${0.32 + pulse * 0.14})`);
+    grad.addColorStop(1, "rgba(20, 80, 180, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Three crystal shards
+    const shards = [
+      { ox: -7, oy: 4, w: 7, h: 20, rot: -0.35 },
+      { ox: 0, oy: 0, w: 9, h: 27, rot: 0.05 },
+      { ox: 8, oy: 5, w: 6, h: 17, rot: 0.42 },
+    ];
+    for (const s of shards) {
+      ctx.save();
+      ctx.translate(s.ox, s.oy);
+      ctx.rotate(s.rot);
+      ctx.beginPath();
+      ctx.moveTo(0, -s.h);
+      ctx.lineTo(s.w, -s.h * 0.35);
+      ctx.lineTo(s.w * 0.7, 6);
+      ctx.lineTo(-s.w * 0.7, 6);
+      ctx.lineTo(-s.w, -s.h * 0.35);
+      ctx.closePath();
+      ctx.fillStyle = "#1d63c9";
+      ctx.fill();
+      ctx.strokeStyle = "#5ee7ff";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawMineEnvironment() {
+    const pulse = 0.5 + 0.5 * Math.sin(animTime * 1.8);
+
+    // Deep cavern base gradient
+    const bg = ctx.createRadialGradient(
+      canvas.width / 2,
+      canvas.height / 2,
+      80,
+      canvas.width / 2,
+      canvas.height / 2,
+      540
+    );
+    bg.addColorStop(0, "#0b1a36");
+    bg.addColorStop(0.55, "#061024");
+    bg.addColorStop(1, "#02060f");
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle tile checkerboard
+    // Subtle stratified rock bands across the tunnel wall
+    ctx.save();
+    ctx.strokeStyle = "rgba(46, 86, 152, 0.14)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const y = 60 + i * 95;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= canvas.width; x += 120) {
+        ctx.lineTo(x, y + Math.sin(x * 0.015 + i * 1.7) * 14);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Underground tunnel timber/steel support arches along the edges
+    ctx.save();
+    ctx.fillStyle = "rgba(18, 28, 48, 0.85)";
+    ctx.strokeStyle = "rgba(86, 132, 200, 0.28)";
+    ctx.lineWidth = 2;
+    // Top and bottom beams
+    ctx.fillRect(0, 0, canvas.width, 10);
+    ctx.strokeRect(0, 0, canvas.width, 10);
+    ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+    ctx.strokeRect(0, canvas.height - 10, canvas.width, 10);
+    // Side support pillars
+    ctx.fillRect(0, 0, 10, canvas.height);
+    ctx.fillRect(canvas.width - 10, 0, 10, canvas.height);
+    ctx.restore();
+
+    // Subtle minecart rail tracks near the bottom edge
+    ctx.save();
+    ctx.strokeStyle = "rgba(92, 145, 225, 0.2)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, canvas.height - 20);
+    ctx.lineTo(canvas.width, canvas.height - 20);
+    ctx.moveTo(0, canvas.height - 14);
+    ctx.lineTo(canvas.width, canvas.height - 14);
+    ctx.stroke();
+    ctx.restore();
+
+    // Carved-stone grid plates for the playable area
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? "rgba(18, 35, 68, 0.35)" : "rgba(10, 22, 46, 0.35)";
-        ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+        ctx.fillStyle =
+          (x + y) % 2 === 0 ? "rgba(16, 33, 66, 0.42)" : "rgba(10, 22, 46, 0.42)";
+        ctx.fillRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
+        ctx.strokeStyle = "rgba(70, 130, 220, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x * CELL + 2, y * CELL + 2, CELL - 4, CELL - 4);
       }
     }
 
-    // Optical bench crosshair dots
-    ctx.fillStyle = "rgba(88, 160, 255, 0.16)";
+    // Tunnel rim rock boulders
+    for (const rk of ROCK_SHARDS) {
+      ctx.save();
+      ctx.fillStyle = "#081226";
+      ctx.strokeStyle = "rgba(62, 110, 185, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Glowing cobalt ore crystal clusters embedded in tunnel walls
+    for (const oc of ORE_CLUSTERS) {
+      drawCobaltCrystal(oc.x, oc.y, oc.s, oc.a, pulse);
+    }
+
+    // Hanging glowing blue mining lanterns
+    for (const l of LANTERNS) {
+      const sway = Math.sin(animTime * 1.1 + l.phase) * 3;
+      const lx = l.x + sway;
+      const ly = l.y;
+
+      ctx.save();
+      // Cable
+      ctx.strokeStyle = "rgba(120, 160, 220, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(l.x, 0);
+      ctx.lineTo(lx, ly - 5);
+      ctx.stroke();
+
+      // Volumetric light pool
+      const halo = ctx.createRadialGradient(lx, ly, 2, lx, ly + 28, 95);
+      halo.addColorStop(0, "rgba(56, 232, 255, 0.28)");
+      halo.addColorStop(0.5, "rgba(38, 128, 255, 0.08)");
+      halo.addColorStop(1, "rgba(10, 40, 100, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(lx, ly + 18, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lantern bulb
+      ctx.fillStyle = "#9ef5ff";
+      ctx.shadowColor = "#38f2ff";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Drifting glowing subterranean dust motes
+    ctx.save();
+    for (const m of DUST_MOTES) {
+      const mx = (m.x + Math.sin(animTime * 0.6 + m.drift) * 18 + canvas.width) % canvas.width;
+      const my = (m.y - animTime * m.speed + canvas.height * 10) % canvas.height;
+      ctx.fillStyle = `rgba(110, 225, 255, ${0.22 + 0.18 * Math.sin(animTime * 2 + m.drift)})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    drawMineEnvironment();
+
+    // Optical bench crosshair bolts
+    ctx.fillStyle = "rgba(88, 160, 255, 0.24)";
     for (let y = 0; y <= ROWS; y++) {
       for (let x = 0; x <= COLS; x++) {
         ctx.beginPath();
-        ctx.arc(x * CELL, y * CELL, 2.2, 0, Math.PI * 2);
+        ctx.arc(x * CELL, y * CELL, 2.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -299,9 +509,9 @@
     if (hoverCell) {
       const p = getPiece(hoverCell.x, hoverCell.y);
       if (p && p.rotatable) {
-        ctx.strokeStyle = "rgba(56, 242, 255, 0.65)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(hoverCell.x * CELL + 5, hoverCell.y * CELL + 5, CELL - 10, CELL - 10);
+        ctx.strokeStyle = "rgba(56, 242, 255, 0.72)";
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(hoverCell.x * CELL + 6, hoverCell.y * CELL + 6, CELL - 12, CELL - 12);
       }
     }
   }
@@ -387,19 +597,25 @@
       ctx.translate(c.x, c.y);
 
       if (p.type === "wall") {
-        ctx.fillStyle = "#162441";
-        ctx.strokeStyle = "rgba(120, 155, 210, 0.35)";
+        // Rugged cobalt ore rock boulder
+        ctx.fillStyle = "#0e1b35";
+        ctx.strokeStyle = "rgba(86, 138, 215, 0.55)";
         ctx.lineWidth = 2;
-        roundRect(-34, -34, 68, 68, 10);
+        ctx.beginPath();
+        ctx.moveTo(-34, -8);
+        ctx.lineTo(-22, -32);
+        ctx.lineTo(14, -36);
+        ctx.lineTo(36, -14);
+        ctx.lineTo(32, 22);
+        ctx.lineTo(6, 36);
+        ctx.lineTo(-26, 28);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = "rgba(120, 155, 210, 0.2)";
-        ctx.beginPath();
-        ctx.moveTo(-22, -22);
-        ctx.lineTo(22, 22);
-        ctx.moveTo(22, -22);
-        ctx.lineTo(-22, 22);
-        ctx.stroke();
+
+        // Embedded glowing cobalt ore veins
+        drawCobaltCrystal(-6, 4, 0.72, -0.3, 0.5 + 0.5 * Math.sin(animTime * 2 + p.x));
+        drawCobaltCrystal(14, -6, 0.55, 0.45, 0.5 + 0.5 * Math.cos(animTime * 2 + p.y));
       } else if (p.type === "emitter") {
         const d = DIRS[p.dir];
         const angle = Math.atan2(d.dy, d.dx);
