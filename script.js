@@ -144,6 +144,8 @@
   const levelNameEl = document.getElementById("levelName");
   const detectorsStatEl = document.getElementById("detectorsStat");
   const movesStatEl = document.getElementById("movesStat");
+  const progressStatEl = document.getElementById("progressStat");
+  const progressBarEl = document.getElementById("progressBar");
   const hintTextEl = document.getElementById("hintText");
   const levelListEl = document.getElementById("levelList");
   const winOverlay = document.getElementById("winOverlay");
@@ -738,6 +740,9 @@
   function updateUI() {
     detectorsStatEl.textContent = `${simResult.locked} / ${simResult.total}`;
     movesStatEl.textContent = `${movesLeft} / ${moveBudget}`;
+    const pct = Math.round((completed.size / LEVELS.length) * 100);
+    progressStatEl.textContent = `${completed.size} / ${LEVELS.length}`;
+    progressBarEl.style.width = `${pct}%`;
 
     levelListEl.innerHTML = "";
     LEVELS.forEach((lvl, i) => {
