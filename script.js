@@ -927,12 +927,95 @@
     ctx.closePath();
   }
 
+  // Phase 6: Cobalt-alloy interferometer energy wave link between N1 and N2
+  function drawInterferometerNodeLink() {
+    const n1 = pieces.find((p) => p.label === "N1");
+    const n2 = pieces.find((p) => p.label === "N2");
+    if (!n1 || !n2) return;
+
+    const a = cellCenter(n1.x, n1.y);
+    const b = cellCenter(n2.x, n2.y);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 4) return;
+
+    const nx = -dy / dist;
+    const ny = dx / dist;
+
+    ctx.save();
+
+    // Cobalt-alloy resonant rings around both nodes
+    for (const node of [a, b]) {
+      ctx.save();
+      ctx.translate(node.x, node.y);
+      ctx.rotate(animTime * 0.9);
+      ctx.strokeStyle = "rgba(56, 200, 255, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Dual counter-propagating glowing blue energy waves between N1 and N2
+    const waves = [
+      { freq: 4.5, amp: 12, speed: 5.5, color: "rgba(56, 242, 255, 0.72)", width: 2.6, dir: 1 },
+      { freq: 4.5, amp: 10, speed: 4.8, color: "rgba(59, 130, 246, 0.78)", width: 2.2, dir: -1 },
+    ];
+
+    for (const w of waves) {
+      ctx.save();
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = w.width;
+      ctx.shadowColor = "#38f2ff";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      const steps = 48;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const envelope = Math.sin(t * Math.PI); // taper neatly into both nodes
+        const offset =
+          Math.sin(t * Math.PI * w.freq - animTime * w.speed * w.dir) * w.amp * envelope;
+        const wx = a.x + dx * t + nx * offset;
+        const wy = a.y + dy * t + ny * offset;
+        if (i === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Traveling glowing blue energy packets (N1 -> N2 and N2 -> N1)
+    for (let i = 0; i < 3; i++) {
+      const t1 = (animTime * 0.42 + i / 3) % 1;
+      const t2 = 1 - ((animTime * 0.36 + i / 3 + 0.5) % 1);
+      for (const t of [t1, t2]) {
+        const env = Math.sin(t * Math.PI);
+        const off = Math.sin(t * Math.PI * 4.5 - animTime * 5.5) * 10 * env;
+        const px = a.x + dx * t + nx * off;
+        const py = a.y + dy * t + ny * off;
+
+        ctx.fillStyle = "#c8f8ff";
+        ctx.shadowColor = "#38f2ff";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
   function render(ts) {
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) * 0.001) : 0.016;
     lastTs = ts;
     animTime = ts * 0.001;
     updateExplorer(dt);
     drawGrid();
+    drawInterferometerNodeLink();
     drawBeams();
     drawPieces();
     drawExplorer();
