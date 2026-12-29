@@ -119,7 +119,159 @@
   let won = false;
   let simResult = { segments: [], detectors: new Map(), locked: 0, total: 0 };
   let animTime = 0;
+  let lastTs = 0;
   let audioCtx = null;
+
+  // Phase 4: Mining Explorer character state
+  const keys = new Set();
+  const explorer = {
+    x: 90,
+    y: 515,
+    vx: 0,
+    vy: 0,
+    dirX: 1,
+    dirY: 0,
+    radius: 15,
+    walkPhase: 0,
+  };
+
+  function updateExplorer(dt) {
+    if (!startScreen.classList.contains("hidden")) return;
+
+    let ix = 0;
+    let iy = 0;
+    if (keys.has("ArrowLeft") || keys.has("a") || keys.has("A")) ix -= 1;
+    if (keys.has("ArrowRight") || keys.has("d") || keys.has("D")) ix += 1;
+    if (keys.has("ArrowUp") || keys.has("w") || keys.has("W")) iy -= 1;
+    if (keys.has("ArrowDown") || keys.has("s") || keys.has("S")) iy += 1;
+
+    if (ix !== 0 || iy !== 0) {
+      const len = Math.hypot(ix, iy);
+      ix /= len;
+      iy /= len;
+      explorer.dirX = ix;
+      explorer.dirY = iy;
+    }
+
+    const maxSpeed = 210;
+    const accel = 12;
+    const targetVx = ix * maxSpeed;
+    const targetVy = iy * maxSpeed;
+    explorer.vx += (targetVx - explorer.vx) * Math.min(1, accel * dt);
+    explorer.vy += (targetVy - explorer.vy) * Math.min(1, accel * dt);
+
+    explorer.x += explorer.vx * dt;
+    explorer.y += explorer.vy * dt;
+
+    // Keep inside tunnel bounds
+    const pad = 28;
+    explorer.x = Math.max(pad, Math.min(canvas.width - pad, explorer.x));
+    explorer.y = Math.max(pad, Math.min(canvas.height - pad, explorer.y));
+
+    // Gently slide around cobalt ore boulders (wall pieces)
+    for (const p of pieces) {
+      if (p.type !== "wall") continue;
+      const c = cellCenter(p.x, p.y);
+      const dx = explorer.x - c.x;
+      const dy = explorer.y - c.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = explorer.radius + 36;
+      if (dist > 0 && dist < minDist) {
+        const push = minDist - dist;
+        explorer.x += (dx / dist) * push;
+        explorer.y += (dy / dist) * push;
+      }
+    }
+
+    const speed = Math.hypot(explorer.vx, explorer.vy);
+    if (speed > 10) {
+      explorer.walkPhase += dt * (speed / 22);
+    }
+  }
+
+  function drawExplorer() {
+    const speed = Math.hypot(explorer.vx, explorer.vy);
+    const bob = speed > 10 ? Math.sin(explorer.walkPhase * 2) * 2.2 : Math.sin(animTime * 2.6) * 1.1;
+    const stride = speed > 10 ? Math.sin(explorer.walkPhase * 2) * 4.5 : 0;
+    const facingLeft = explorer.dirX < -0.15;
+
+    ctx.save();
+    ctx.translate(explorer.x, explorer.y);
+
+    // Headlamp directional light cone
+    const angle = Math.atan2(explorer.dirY, explorer.dirX);
+    ctx.save();
+    ctx.rotate(angle);
+    const cone = ctx.createRadialGradient(8, 0, 2, 18, 0, 74);
+    cone.addColorStop(0, "rgba(120, 240, 255, 0.34)");
+    cone.addColorStop(0.6, "rgba(56, 180, 255, 0.1)");
+    cone.addColorStop(1, "rgba(20, 80, 180, 0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(6, -3);
+    ctx.arc(6, 0, 74, -0.48, 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Grounded shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated boots
+    ctx.fillStyle = "#1f2e4a";
+    ctx.fillRect(-7 + stride, 8, 6, 7);
+    ctx.fillRect(1 - stride, 8, 6, 7);
+
+    ctx.translate(0, bob);
+
+    // Backpack
+    ctx.fillStyle = "#2b426b";
+    ctx.strokeStyle = "rgba(110, 175, 255, 0.45)";
+    ctx.lineWidth = 1.2;
+    roundRect(facingLeft ? 6 : -14, -7, 8, 16, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mining jumpsuit torso
+    ctx.fillStyle = "#1a3c78";
+    ctx.strokeStyle = "#5ba8ff";
+    ctx.lineWidth = 1.5;
+    roundRect(-9, -6, 18, 16, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = "#f2d0b6";
+    ctx.beginPath();
+    ctx.arc(0, -11, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cobalt hard hat
+    ctx.fillStyle = "#2563eb";
+    ctx.strokeStyle = "#38f2ff";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -13, 9, Math.PI, 0);
+    ctx.lineTo(11, -12);
+    ctx.lineTo(-11, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing headlamp bulb
+    const lampX = facingLeft ? -7 : 7;
+    ctx.fillStyle = "#d9fcff";
+    ctx.shadowColor = "#38f2ff";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(lampX, -15, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
 
   function playTone(freq, duration = 0.09, type = "sine", gainVal = 0.07) {
     if (!soundOn) return;
@@ -732,10 +884,14 @@
   }
 
   function render(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) * 0.001) : 0.016;
+    lastTs = ts;
     animTime = ts * 0.001;
+    updateExplorer(dt);
     drawGrid();
     drawBeams();
     drawPieces();
+    drawExplorer();
     requestAnimationFrame(render);
   }
 
@@ -814,8 +970,13 @@
     startScreen.classList.remove("hidden");
   });
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts & explorer movement controls
   window.addEventListener("keydown", (e) => {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+    }
+    keys.add(e.key);
+
     if (e.key === "Escape") {
       if (!instructionsModal.classList.contains("hidden")) {
         instructionsModal.classList.add("hidden");
@@ -828,8 +989,16 @@
     }
     if (!startScreen.classList.contains("hidden")) return;
     if (e.key === "r" || e.key === "R") loadLevel(currentLevel);
-    else if (e.key === "ArrowLeft") loadLevel(currentLevel - 1);
-    else if (e.key === "ArrowRight") loadLevel(currentLevel + 1);
+    else if (e.key === "[") loadLevel(currentLevel - 1);
+    else if (e.key === "]") loadLevel(currentLevel + 1);
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.key);
+  });
+
+  window.addEventListener("blur", () => {
+    keys.clear();
   });
 
   loadLevel(0);
