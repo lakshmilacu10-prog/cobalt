@@ -20,6 +20,7 @@
   const LEVELS = [
     {
       name: "Narrow Channel",
+      budget: 8,
       hint: "Guide the beam from START through the narrow rock channel, split it at the wave-splitter, and align both interferometer nodes (N1, N2) to hit END at +2.",
       pieces: [
         { x: 0, y: 2, type: "emitter", dir: 1, phase: 1, label: "START" },
@@ -132,6 +133,10 @@
   let currentLevel = 0;
   let pieces = [];
   let moves = 0;
+  let moveBudget = 8;
+  let movesLeft = 8;
+  let prevExactLocked = new Set();
+  let outOfMoves = false;
   let completed = new Set();
   let soundOn = true;
   let hoverCell = null;
@@ -325,6 +330,10 @@
     const def = LEVELS[currentLevel];
     pieces = def.pieces.map((p) => ({ ...p }));
     moves = 0;
+    moveBudget = def.budget || 8;
+    movesLeft = moveBudget;
+    prevExactLocked = new Set();
+    outOfMoves = false;
     won = false;
     selectedSplitter = pieces.find((p) => p.type === "splitter") || null;
     draggingSplitter = null;
@@ -407,7 +416,8 @@
     }
 
     let locked = 0;
-    for (const det of detectorMap.values()) {
+    const currentExactLocked = new Set();
+    for (const [key, det] of detectorMap.entries()) {
       if (det.target === 0) {
         det.satisfied = det.hits >= 2 && det.sum === 0;
       } else if (det.target > 0) {
@@ -416,7 +426,24 @@
         det.satisfied = det.sum <= det.target;
       }
       if (det.satisfied) locked += 1;
+
+      // Exact matching configuration check for move refund
+      const isExact = det.target === 0 ? det.hits >= 2 && det.sum === 0 : det.sum === det.target;
+      if (isExact) currentExactLocked.add(key);
     }
+
+    // Refund +1 move for each newly achieved exact match (only after at least 1 move)
+    if (moves > 0) {
+      let refunded = 0;
+      for (const key of currentExactLocked) {
+        if (!prevExactLocked.has(key)) refunded += 1;
+      }
+      if (refunded > 0) {
+        movesLeft = Math.min(moveBudget, movesLeft + refunded);
+        playTone(784, 0.14, "sine", 0.08);
+      }
+    }
+    prevExactLocked = currentExactLocked;
 
     simResult = {
       segments: Array.from(segMap.values()),
@@ -433,15 +460,22 @@
       winTitle.textContent = isLast ? "All Levels Complete!" : "Level Complete";
       winDesc.textContent = isLast
         ? `You mastered the Cobalt Interferometer in ${moves} move${moves === 1 ? "" : "s"}.`
-        : `All ${detectorMap.size} detector${detectorMap.size === 1 ? "" : "s"} locked in ${moves} move${moves === 1 ? "" : "s"}.`;
+        : `All ${detectorMap.size} detector${detectorMap.size === 1 ? "" : "s"} locked with ${movesLeft} move${movesLeft === 1 ? "" : "s"} left.`;
       overlayNextBtn.textContent = isLast ? "Play Again" : "Next Level";
+      winOverlay.classList.remove("hidden");
+    } else if (movesLeft <= 0 && !won && !outOfMoves) {
+      outOfMoves = true;
+      playTone(196, 0.28, "sawtooth", 0.06);
+      winTitle.textContent = "Out of Moves";
+      winDesc.textContent = "Move budget depleted before all detectors locked. Try again!";
+      overlayNextBtn.textContent = "Retry Level";
       winOverlay.classList.remove("hidden");
     }
   }
 
   function updateUI() {
     detectorsStatEl.textContent = `${simResult.locked} / ${simResult.total}`;
-    movesStatEl.textContent = `${moves}`;
+    movesStatEl.textContent = `${movesLeft} / ${moveBudget}`;
 
     levelListEl.innerHTML = "";
     LEVELS.forEach((lvl, i) => {
@@ -1142,12 +1176,14 @@
   }
 
   function moveSplitter(splitter, nx, ny) {
+    if (outOfMoves || won) return false;
     if (!splitter || splitter.type !== "splitter") return false;
     if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return false;
     if (getPiece(nx, ny)) return false;
     splitter.x = nx;
     splitter.y = ny;
     moves += 1;
+    movesLeft = Math.max(0, movesLeft - 1);
     playTone(580, 0.08, "sine", 0.06);
     simulate();
     updateUI();
@@ -1190,7 +1226,7 @@
   });
 
   canvas.addEventListener("click", (e) => {
-    if (won) return;
+    if (won || outOfMoves) return;
     if (didDragMove) {
       didDragMove = false;
       return;
@@ -1203,6 +1239,7 @@
     if (p.type === "splitter") selectedSplitter = p;
     p.state = p.state === 0 ? 1 : 0;
     moves += 1;
+    movesLeft = Math.max(0, movesLeft - 1);
     playTone(p.type === "splitter" ? 520 : 440, 0.07, "triangle", 0.06);
     simulate();
     updateUI();
@@ -1213,7 +1250,8 @@
   resetBtn.addEventListener("click", () => loadLevel(currentLevel));
   replayBtn.addEventListener("click", () => loadLevel(currentLevel));
   overlayNextBtn.addEventListener("click", () => {
-    if (currentLevel === LEVELS.length - 1) loadLevel(0);
+    if (outOfMoves) loadLevel(currentLevel);
+    else if (currentLevel === LEVELS.length - 1) loadLevel(0);
     else loadLevel(currentLevel + 1);
   });
 
