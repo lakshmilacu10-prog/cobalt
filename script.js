@@ -236,6 +236,46 @@
   }
 
   function drawTremorWarning() {
+    const isLevel2 = LEVELS[currentLevel] && LEVELS[currentLevel].name === "Dual-Channel Cavity";
+    if (!isLevel2 || !startScreen.classList.contains("hidden") || won || outOfMoves) return;
+
+    // Compact magnetic tremor cycle bar (top-left) for timing rapid repositioning
+    const phaseTime = animTime % TREMOR_CYCLE;
+    const pct = phaseTime / TREMOR_CYCLE;
+    ctx.save();
+    ctx.fillStyle = "rgba(6, 14, 30, 0.85)";
+    ctx.strokeStyle =
+      tremorPhase === "active"
+        ? "#38f2ff"
+        : tremorPhase === "warning"
+          ? "#ffc857"
+          : "rgba(82, 152, 255, 0.45)";
+    ctx.lineWidth = 1.5;
+    roundRect(18, 16, 166, 26, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    const barColor =
+      tremorPhase === "active" ? "#38f2ff" : tremorPhase === "warning" ? "#ffc857" : "#3b82f6";
+    ctx.fillStyle = barColor;
+    roundRect(24, 29, 154 * pct, 7, 3);
+    ctx.fill();
+
+    ctx.fillStyle = "#cfe3ff";
+    ctx.font = "bold 9px Segoe UI, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      tremorPhase === "active"
+        ? "TREMOR: LOCKED"
+        : tremorPhase === "warning"
+          ? "TREMOR: IMMINENT"
+          : "WINDOW: REPOSITION",
+      25,
+      23
+    );
+    ctx.restore();
+
     if (tremorPhase === "calm") return;
 
     ctx.save();
@@ -1316,6 +1356,11 @@
 
   function moveSplitter(splitter, nx, ny) {
     if (outOfMoves || won) return false;
+    if (tremorPhase === "active") {
+      // Magnetic ore tremor temporarily locks splitter repositioning
+      playTone(150, 0.1, "square", 0.04);
+      return false;
+    }
     if (!splitter || splitter.type !== "splitter") return false;
     if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return false;
     if (getPiece(nx, ny)) return false;
