@@ -147,6 +147,8 @@
   const hintTextEl = document.getElementById("hintText");
   const levelListEl = document.getElementById("levelList");
   const winOverlay = document.getElementById("winOverlay");
+  const winCard = document.getElementById("winCard");
+  const winTag = document.getElementById("winTag");
   const winTitle = document.getElementById("winTitle");
   const winDesc = document.getElementById("winDesc");
   const prevBtn = document.getElementById("prevBtn");
@@ -711,7 +713,9 @@
       playWinChord();
       const isLast = currentLevel === LEVELS.length - 1;
       const hasCancel = Array.from(detectorMap.values()).some((d) => d.target === 0);
-      winTitle.textContent = isLast ? "All Levels Completed!" : "Level Completed!";
+      winCard.classList.remove("overlay-card-lose");
+      winTag.textContent = "VICTORY — WIN";
+      winTitle.textContent = isLast ? "All Levels Completed!" : "You Win!";
       winDesc.textContent = isLast
         ? `You canceled all destructive ripples and mastered the Cobalt Interferometer in ${moves} move${moves === 1 ? "" : "s"}.`
         : hasCancel
@@ -722,8 +726,10 @@
     } else if (movesLeft <= 0 && !won && !outOfMoves) {
       outOfMoves = true;
       playTone(196, 0.28, "sawtooth", 0.06);
-      winTitle.textContent = "Out of Moves";
-      winDesc.textContent = "Move budget depleted before all detectors locked. Try again!";
+      winCard.classList.add("overlay-card-lose");
+      winTag.textContent = "OUT OF MOVES — LOSE";
+      winTitle.textContent = "Game Over";
+      winDesc.textContent = "You ran out of available moves before completing the puzzle.";
       overlayNextBtn.textContent = "Retry Level";
       winOverlay.classList.remove("hidden");
     }
