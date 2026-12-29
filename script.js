@@ -185,6 +185,97 @@
   let lastTs = 0;
   let audioCtx = null;
 
+  // Phase 14: Active magnetic ore tremors in Level 2 (Dual-Channel Cavity)
+  const TREMOR_CYCLE = 7.7; // 4.5s calm + 1.8s warning + 1.4s active tremor
+  let tremorPhase = "calm"; // "calm" | "warning" | "active"
+  let tremorShakeX = 0;
+  let tremorShakeY = 0;
+  let splitterJitterX = 0;
+  let splitterJitterY = 0;
+  let lastTremorActive = false;
+
+  function updateTremor() {
+    const isLevel2 = LEVELS[currentLevel] && LEVELS[currentLevel].name === "Dual-Channel Cavity";
+    if (!isLevel2 || !startScreen.classList.contains("hidden") || won || outOfMoves) {
+      tremorPhase = "calm";
+      tremorShakeX = 0;
+      tremorShakeY = 0;
+      splitterJitterX = 0;
+      splitterJitterY = 0;
+      lastTremorActive = false;
+      return;
+    }
+
+    const phaseTime = animTime % TREMOR_CYCLE;
+    if (phaseTime < 4.5) {
+      tremorPhase = "calm";
+      tremorShakeX = 0;
+      tremorShakeY = 0;
+      splitterJitterX = 0;
+      splitterJitterY = 0;
+      lastTremorActive = false;
+    } else if (phaseTime < 6.3) {
+      tremorPhase = "warning";
+      tremorShakeX = Math.sin(animTime * 42) * 1.2;
+      tremorShakeY = Math.cos(animTime * 38) * 0.8;
+      splitterJitterX = 0;
+      splitterJitterY = 0;
+      lastTremorActive = false;
+    } else {
+      tremorPhase = "active";
+      if (!lastTremorActive) {
+        lastTremorActive = true;
+        playTone(95, 0.38, "sawtooth", 0.05);
+      }
+      tremorShakeX = Math.sin(animTime * 58) * 4.5;
+      tremorShakeY = Math.cos(animTime * 64) * 3.5;
+      // Temporarily jitter wave-splitters during the magnetic tremor
+      splitterJitterX = Math.sin(animTime * 32) * 9;
+      splitterJitterY = Math.cos(animTime * 28) * 7;
+    }
+  }
+
+  function drawTremorWarning() {
+    if (tremorPhase === "calm") return;
+
+    ctx.save();
+    if (tremorPhase === "warning") {
+      const pulse = 0.55 + 0.45 * Math.sin(animTime * 14);
+      ctx.fillStyle = `rgba(255, 196, 60, ${0.14 * pulse})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(18, 12, 4, 0.88)";
+      ctx.strokeStyle = `rgba(255, 200, 87, ${0.65 + 0.35 * pulse})`;
+      ctx.lineWidth = 2;
+      roundRect(canvas.width / 2 - 190, 14, 380, 34, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffe08a";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⚠ MAGNETIC ORE TREMOR INCOMING", canvas.width / 2, 31);
+    } else if (tremorPhase === "active") {
+      ctx.fillStyle = "rgba(56, 180, 255, 0.09)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(8, 22, 48, 0.9)";
+      ctx.strokeStyle = "#38f2ff";
+      ctx.lineWidth = 2;
+      roundRect(canvas.width / 2 - 180, 14, 360, 34, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ef5ff";
+      ctx.font = "bold 13px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⚡ TREMOR ACTIVE — SPLITTERS SHIFTING", canvas.width / 2, 31);
+    }
+    ctx.restore();
+  }
+
   // Phase 4: Mining Explorer character state
   const keys = new Set();
   const explorer = {
@@ -934,6 +1025,10 @@
       ctx.save();
       ctx.translate(c.x, c.y);
 
+      if (p.type === "splitter") {
+        ctx.translate(splitterJitterX, splitterJitterY);
+      }
+
       if (p.type === "wall") {
         // Rugged cobalt ore rock boulder
         ctx.fillStyle = "#0e1b35";
@@ -1195,12 +1290,17 @@
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) * 0.001) : 0.016;
     lastTs = ts;
     animTime = ts * 0.001;
+    updateTremor();
     updateExplorer(dt);
+    ctx.save();
+    ctx.translate(tremorShakeX, tremorShakeY);
     drawGrid();
     drawInterferometerNodeLink();
     drawBeams();
     drawPieces();
     drawExplorer();
+    ctx.restore();
+    drawTremorWarning();
     requestAnimationFrame(render);
   }
 
