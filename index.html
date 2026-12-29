@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobalt Interferometer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>Cobalt Interferometer</h1>
+          <p class="subtitle">Phase 1 &middot; Optical Interference Puzzle</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="prevBtn" class="btn btn-ghost" title="Previous level">&larr;</button>
+        <div class="level-badge">
+          <span id="levelNum">1 / 5</span>
+          <span id="levelName" class="level-name">First Reflection</span>
+        </div>
+        <button id="nextBtn" class="btn btn-ghost" title="Next level">&rarr;</button>
+        <button id="resetBtn" class="btn">Reset</button>
+        <button id="soundBtn" class="btn btn-ghost" aria-pressed="true" title="Toggle sound">Sound: On</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="canvas-wrap">
+        <canvas id="board" width="840" height="600" aria-label="Cobalt Interferometer puzzle grid"></canvas>
+
+        <div id="winOverlay" class="overlay hidden" role="dialog" aria-live="polite">
+          <div class="overlay-card">
+            <div class="overlay-tag">Interference Locked</div>
+            <h2 id="winTitle">Level Complete</h2>
+            <p id="winDesc">All optical detectors reached target phase.</p>
+            <div class="overlay-actions">
+              <button id="replayBtn" class="btn">Replay</button>
+              <button id="overlayNextBtn" class="btn btn-primary">Next Level</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <section class="panel">
+          <h3>Telemetry</h3>
+          <div class="stat-grid">
+            <div class="stat">
+              <span class="stat-label">Detectors</span>
+              <span id="detectorsStat" class="stat-value">0 / 1</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Moves</span>
+              <span id="movesStat" class="stat-value">0</span>
+            </div>
+          </div>
+          <p id="hintText" class="hint-text">Click mirrors and splitters to rotate them and guide the cobalt beam into every detector.</p>
+        </section>
+
+        <section class="panel">
+          <h3>Optics</h3>
+          <ul class="legend">
+            <li><span class="swatch swatch-cobalt"></span> Cobalt Beam (Phase +1)</li>
+            <li><span class="swatch swatch-amber"></span> Shifted Beam (Phase &minus;1)</li>
+            <li><span class="swatch swatch-bright"></span> Constructive (+2)</li>
+            <li><span class="swatch swatch-null"></span> Destructive (0)</li>
+          </ul>
+          <ul class="legend legend-parts">
+            <li><span class="part-icon">/</span> <strong>Mirror</strong> &mdash; Click to flip</li>
+            <li><span class="part-icon">&#9674;</span> <strong>Splitter</strong> &mdash; Splits &amp; reflects</li>
+            <li><span class="part-icon">&Phi;</span> <strong>Phase Plate</strong> &mdash; Flips phase</li>
+            <li><span class="part-icon">&#9678;</span> <strong>Detector</strong> &mdash; Match target</li>
+          </ul>
+        </section>
+
+        <section class="panel">
+          <h3>Levels</h3>
+          <div id="levelList" class="level-list"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
