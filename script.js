@@ -19,6 +19,25 @@
 
   const LEVELS = [
     {
+      name: "Narrow Channel",
+      hint: "Guide the beam from START through the narrow rock channel, split it at the wave-splitter, and align both interferometer nodes (N1, N2) to hit END at +2.",
+      pieces: [
+        { x: 0, y: 2, type: "emitter", dir: 1, phase: 1, label: "START" },
+        { x: 1, y: 1, type: "wall" },
+        { x: 1, y: 3, type: "wall" },
+        { x: 2, y: 2, type: "splitter", state: 1, rotatable: true, label: "SPLIT" },
+        { x: 2, y: 0, type: "mirror", state: 1, rotatable: true, label: "N1" },
+        { x: 3, y: 1, type: "wall" },
+        { x: 5, y: 1, type: "wall" },
+        { x: 4, y: 0, type: "mirror", state: 0, rotatable: true },
+        { x: 3, y: 3, type: "wall" },
+        { x: 5, y: 3, type: "wall" },
+        { x: 4, y: 2, type: "splitter", state: 0, rotatable: true, label: "N2" },
+        { x: 4, y: 4, type: "wall" },
+        { x: 6, y: 2, type: "detector", target: 2, label: "END" },
+      ],
+    },
+    {
       name: "First Reflection",
       hint: "Click the two mirrors to route the cobalt beam into the detector on the upper right.",
       pieces: [
@@ -863,6 +882,31 @@
         ctx.textBaseline = "middle";
         const label = p.target > 0 ? `+${p.target}` : `${p.target}`;
         ctx.fillText(label, 0, 1);
+      }
+
+      if (p.label) {
+        ctx.fillStyle = "rgba(5, 11, 24, 0.85)";
+        ctx.strokeStyle =
+          p.label === "END"
+            ? "rgba(52, 211, 153, 0.7)"
+            : p.label === "START"
+              ? "rgba(56, 242, 255, 0.7)"
+              : "rgba(96, 165, 250, 0.5)";
+        ctx.lineWidth = 1;
+        roundRect(-24, 34, 48, 16, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle =
+          p.label === "END"
+            ? "#6ee7b7"
+            : p.label === "START"
+              ? "#7ef4ff"
+              : "#cfe3ff";
+        ctx.font = "bold 9px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.label, 0, 42.5);
       }
 
       ctx.restore();
