@@ -7,17 +7,55 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Starting Screen -->
+  <div id="startScreen" class="start-screen" role="dialog" aria-label="Cobalt Interferometer Start Screen">
+    <div class="start-bg-glow" aria-hidden="true"></div>
+    <div class="start-card">
+      <div class="start-emblem" aria-hidden="true"></div>
+      <p class="start-kicker">Deep-Crust Mining Sector &middot; Level 01&ndash;05</p>
+      <h1 class="start-title">Cobalt Interferometer</h1>
+      <p class="start-tagline">Align subterranean optics, split glowing cobalt beams, and lock every crystal detector.</p>
+      <div class="start-actions">
+        <button id="playBtn" class="btn btn-primary start-btn">Play</button>
+        <button id="instructionsBtn" class="btn start-btn">Instructions</button>
+        <button id="exitBtn" class="btn btn-ghost start-btn">Exit</button>
+      </div>
+    </div>
+
+    <div id="instructionsModal" class="start-modal hidden" role="dialog" aria-label="Instructions">
+      <div class="start-modal-card">
+        <h2>How to Play</h2>
+        <ul class="instructions-list">
+          <li><strong>Click Mirrors (/)</strong> to flip them and redirect the cobalt beam.</li>
+          <li><strong>Click Splitters (&#9674;)</strong> to transmit straight and reflect at 90&deg; simultaneously.</li>
+          <li><strong>Phase Plates (&Phi;)</strong> flip a Cobalt (+1) beam into an Amber (&minus;1) beam.</li>
+          <li><strong>Detectors (&#9678;)</strong> lock in when hit with their target value (+1, &minus;1, +2 constructive, or 0 destructive).</li>
+        </ul>
+        <button id="closeInstructionsBtn" class="btn btn-primary">Back</button>
+      </div>
+    </div>
+
+    <div id="exitModal" class="start-modal hidden" role="dialog" aria-label="Exit screen">
+      <div class="start-modal-card">
+        <h2>Powering Down</h2>
+        <p class="exit-text">Optical bench offline. You can safely close this browser tab or return to the mine.</p>
+        <button id="returnTitleBtn" class="btn btn-primary">Return to Title</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"></div>
         <div>
           <h1>Cobalt Interferometer</h1>
-          <p class="subtitle">Phase 2 &middot; Deep-Crust Cobalt Mine</p>
+          <p class="subtitle">Phase 3 &middot; Deep-Crust Cobalt Mine</p>
         </div>
       </div>
 
       <div class="controls">
+        <button id="menuBtn" class="btn btn-ghost" title="Return to start screen">Menu</button>
         <button id="prevBtn" class="btn btn-ghost" title="Previous level">&larr;</button>
         <div class="level-badge">
           <span id="levelNum">1 / 5</span>

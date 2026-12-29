@@ -99,6 +99,15 @@
   const soundBtn = document.getElementById("soundBtn");
   const replayBtn = document.getElementById("replayBtn");
   const overlayNextBtn = document.getElementById("overlayNextBtn");
+  const menuBtn = document.getElementById("menuBtn");
+  const startScreen = document.getElementById("startScreen");
+  const playBtn = document.getElementById("playBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const exitBtn = document.getElementById("exitBtn");
+  const instructionsModal = document.getElementById("instructionsModal");
+  const closeInstructionsBtn = document.getElementById("closeInstructionsBtn");
+  const exitModal = document.getElementById("exitModal");
+  const returnTitleBtn = document.getElementById("returnTitleBtn");
 
   // State
   let currentLevel = 0;
@@ -775,6 +784,52 @@
     soundOn = !soundOn;
     soundBtn.textContent = `Sound: ${soundOn ? "On" : "Off"}`;
     soundBtn.setAttribute("aria-pressed", String(soundOn));
+  });
+
+  // Phase 3: Start screen controls
+  playBtn.addEventListener("click", () => {
+    playTone(523.25, 0.12, "sine", 0.07);
+    startScreen.classList.add("hidden");
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    playTone(440, 0.07, "triangle", 0.05);
+    instructionsModal.classList.remove("hidden");
+  });
+
+  closeInstructionsBtn.addEventListener("click", () => {
+    instructionsModal.classList.add("hidden");
+  });
+
+  exitBtn.addEventListener("click", () => {
+    playTone(260, 0.12, "sine", 0.06);
+    exitModal.classList.remove("hidden");
+  });
+
+  returnTitleBtn.addEventListener("click", () => {
+    exitModal.classList.add("hidden");
+  });
+
+  menuBtn.addEventListener("click", () => {
+    startScreen.classList.remove("hidden");
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!instructionsModal.classList.contains("hidden")) {
+        instructionsModal.classList.add("hidden");
+      } else if (!exitModal.classList.contains("hidden")) {
+        exitModal.classList.add("hidden");
+      } else if (startScreen.classList.contains("hidden")) {
+        startScreen.classList.remove("hidden");
+      }
+      return;
+    }
+    if (!startScreen.classList.contains("hidden")) return;
+    if (e.key === "r" || e.key === "R") loadLevel(currentLevel);
+    else if (e.key === "ArrowLeft") loadLevel(currentLevel - 1);
+    else if (e.key === "ArrowRight") loadLevel(currentLevel + 1);
   });
 
   loadLevel(0);
