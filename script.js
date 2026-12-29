@@ -798,6 +798,34 @@
             else ctx.lineTo(wx, wy);
           }
           ctx.stroke();
+
+          // Phase 8: Traveling directional wave packets along the active beam
+          const packetCount = 2;
+          for (let i = 0; i < packetCount; i++) {
+            const t = (animTime * 0.95 + i / packetCount) % 1;
+            const pxPacket = a.x + dx * t;
+            const pyPacket = a.y + dy * t;
+
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = baseColor;
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(pxPacket, pyPacket, 2.8 + mag * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+
+          // Subtle directional arrow chevron at midpoint
+          const mx = (a.x + ex) * 0.5;
+          const my = (a.y + ey) * 0.5;
+          const chevSize = 6;
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(mx - ux * chevSize + px * chevSize * 0.7, my - uy * chevSize + py * chevSize * 0.7);
+          ctx.lineTo(mx + ux * chevSize * 0.6, my + uy * chevSize * 0.6);
+          ctx.lineTo(mx - ux * chevSize - px * chevSize * 0.7, my - uy * chevSize - py * chevSize * 0.7);
+          ctx.stroke();
         }
       }
 
