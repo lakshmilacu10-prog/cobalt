@@ -135,6 +135,9 @@
   let completed = new Set();
   let soundOn = true;
   let hoverCell = null;
+  let selectedSplitter = null;
+  let draggingSplitter = null;
+  let didDragMove = false;
   let won = false;
   let simResult = { segments: [], detectors: new Map(), locked: 0, total: 0 };
   let animTime = 0;
@@ -323,6 +326,9 @@
     pieces = def.pieces.map((p) => ({ ...p }));
     moves = 0;
     won = false;
+    selectedSplitter = pieces.find((p) => p.type === "splitter") || null;
+    draggingSplitter = null;
+    didDragMove = false;
     winOverlay.classList.add("hidden");
     levelNumEl.textContent = `${currentLevel + 1} / ${LEVELS.length}`;
     levelNameEl.textContent = def.name;
@@ -685,8 +691,37 @@
       }
     }
 
+    // Selected wave-splitter highlight
+    if (selectedSplitter) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 242, 255, 0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.lineDashOffset = -animTime * 24;
+      ctx.strokeRect(
+        selectedSplitter.x * CELL + 8,
+        selectedSplitter.y * CELL + 8,
+        CELL - 16,
+        CELL - 16
+      );
+      ctx.restore();
+    }
+
+    // Drag target preview
+    if (draggingSplitter && hoverCell) {
+      const occupied = getPiece(hoverCell.x, hoverCell.y);
+      const valid = !occupied || occupied === draggingSplitter;
+      ctx.save();
+      ctx.fillStyle = valid ? "rgba(52, 211, 153, 0.18)" : "rgba(248, 113, 113, 0.2)";
+      ctx.strokeStyle = valid ? "rgba(52, 211, 153, 0.85)" : "rgba(248, 113, 113, 0.85)";
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(hoverCell.x * CELL + 6, hoverCell.y * CELL + 6, CELL - 12, CELL - 12);
+      ctx.strokeRect(hoverCell.x * CELL + 6, hoverCell.y * CELL + 6, CELL - 12, CELL - 12);
+      ctx.restore();
+    }
+
     // Hover highlight for rotatable pieces
-    if (hoverCell) {
+    if (hoverCell && !draggingSplitter) {
       const p = getPiece(hoverCell.x, hoverCell.y);
       if (p && p.rotatable) {
         ctx.strokeStyle = "rgba(56, 242, 255, 0.72)";
@@ -1032,21 +1067,66 @@
     return { x, y };
   }
 
+  function moveSplitter(splitter, nx, ny) {
+    if (!splitter || splitter.type !== "splitter") return false;
+    if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return false;
+    if (getPiece(nx, ny)) return false;
+    splitter.x = nx;
+    splitter.y = ny;
+    moves += 1;
+    playTone(580, 0.08, "sine", 0.06);
+    simulate();
+    updateUI();
+    return true;
+  }
+
   canvas.addEventListener("mousemove", (e) => {
-    hoverCell = getCellFromEvent(e);
+    const cell = getCellFromEvent(e);
+    hoverCell = cell;
+    if (draggingSplitter && cell) {
+      if (cell.x !== draggingSplitter.x || cell.y !== draggingSplitter.y) {
+        didDragMove = true;
+      }
+    }
   });
 
   canvas.addEventListener("mouseleave", () => {
     hoverCell = null;
   });
 
+  canvas.addEventListener("mousedown", (e) => {
+    if (won) return;
+    const cell = getCellFromEvent(e);
+    if (!cell) return;
+    const p = getPiece(cell.x, cell.y);
+    if (p && p.type === "splitter") {
+      selectedSplitter = p;
+      draggingSplitter = p;
+      didDragMove = false;
+    }
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (!draggingSplitter) return;
+    const cell = getCellFromEvent(e);
+    if (didDragMove && cell) {
+      moveSplitter(draggingSplitter, cell.x, cell.y);
+    }
+    draggingSplitter = null;
+  });
+
   canvas.addEventListener("click", (e) => {
     if (won) return;
+    if (didDragMove) {
+      didDragMove = false;
+      return;
+    }
     const cell = getCellFromEvent(e);
     if (!cell) return;
     const p = getPiece(cell.x, cell.y);
     if (!p || !p.rotatable) return;
 
+    if (p.type === "splitter") selectedSplitter = p;
     p.state = p.state === 0 ? 1 : 0;
     moves += 1;
     playTone(p.type === "splitter" ? 520 : 440, 0.07, "triangle", 0.06);
@@ -1115,6 +1195,54 @@
       return;
     }
     if (!startScreen.classList.contains("hidden")) return;
+
+    // Phase 7: Tab cycles selected wave-splitter; Shift+Arrows or I/J/K/L moves it
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const splitters = pieces.filter((p) => p.type === "splitter");
+      if (splitters.length > 0) {
+        const idx = splitters.indexOf(selectedSplitter);
+        selectedSplitter = splitters[(idx + 1) % splitters.length];
+        playTone(480, 0.05, "sine", 0.04);
+      }
+      return;
+    }
+
+    if (selectedSplitter && !won) {
+      if (e.shiftKey && e.key === "ArrowUp") {
+        moveSplitter(selectedSplitter, selectedSplitter.x, selectedSplitter.y - 1);
+        return;
+      }
+      if (e.shiftKey && e.key === "ArrowDown") {
+        moveSplitter(selectedSplitter, selectedSplitter.x, selectedSplitter.y + 1);
+        return;
+      }
+      if (e.shiftKey && e.key === "ArrowLeft") {
+        moveSplitter(selectedSplitter, selectedSplitter.x - 1, selectedSplitter.y);
+        return;
+      }
+      if (e.shiftKey && e.key === "ArrowRight") {
+        moveSplitter(selectedSplitter, selectedSplitter.x + 1, selectedSplitter.y);
+        return;
+      }
+      if (e.key === "i" || e.key === "I") {
+        moveSplitter(selectedSplitter, selectedSplitter.x, selectedSplitter.y - 1);
+        return;
+      }
+      if (e.key === "k" || e.key === "K") {
+        moveSplitter(selectedSplitter, selectedSplitter.x, selectedSplitter.y + 1);
+        return;
+      }
+      if (e.key === "j" || e.key === "J") {
+        moveSplitter(selectedSplitter, selectedSplitter.x - 1, selectedSplitter.y);
+        return;
+      }
+      if (e.key === "l" || e.key === "L") {
+        moveSplitter(selectedSplitter, selectedSplitter.x + 1, selectedSplitter.y);
+        return;
+      }
+    }
+
     if (e.key === "r" || e.key === "R") loadLevel(currentLevel);
     else if (e.key === "[") loadLevel(currentLevel - 1);
     else if (e.key === "]") loadLevel(currentLevel + 1);
