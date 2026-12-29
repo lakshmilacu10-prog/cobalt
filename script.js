@@ -472,10 +472,13 @@
       completed.add(currentLevel);
       playWinChord();
       const isLast = currentLevel === LEVELS.length - 1;
-      winTitle.textContent = isLast ? "All Levels Complete!" : "Level Complete";
+      const hasCancel = Array.from(detectorMap.values()).some((d) => d.target === 0);
+      winTitle.textContent = isLast ? "All Levels Completed!" : "Level Completed!";
       winDesc.textContent = isLast
-        ? `You mastered the Cobalt Interferometer in ${moves} move${moves === 1 ? "" : "s"}.`
-        : `All ${detectorMap.size} detector${detectorMap.size === 1 ? "" : "s"} locked with ${movesLeft} move${movesLeft === 1 ? "" : "s"} left.`;
+        ? `You canceled all destructive ripples and mastered the Cobalt Interferometer in ${moves} move${moves === 1 ? "" : "s"}.`
+        : hasCancel
+          ? `All destructive ripples canceled! Blue energy stabilized with ${movesLeft} move${movesLeft === 1 ? "" : "s"} left.`
+          : `All ${detectorMap.size} detector${detectorMap.size === 1 ? "" : "s"} locked with ${movesLeft} move${movesLeft === 1 ? "" : "s"} left.`;
       overlayNextBtn.textContent = isLast ? "Play Again" : "Next Level";
       winOverlay.classList.remove("hidden");
     } else if (movesLeft <= 0 && !won && !outOfMoves) {
