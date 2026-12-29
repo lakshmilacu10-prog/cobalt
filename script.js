@@ -19,6 +19,21 @@
 
   const LEVELS = [
     {
+      name: "Intro: Cancel Ripples",
+      budget: 6,
+      hint: "Tutorial: Drag SPLIT up to (2, 2) (or press Shift+↑ / I) to split the beam through N1 & N2 and cancel the destructive ripples at END (0)!",
+      pieces: [
+        { x: 0, y: 2, type: "emitter", dir: 1, phase: 1, label: "START" },
+        { x: 2, y: 3, type: "splitter", state: 0, rotatable: true, label: "SPLIT" },
+        { x: 2, y: 0, type: "mirror", state: 0, rotatable: true, label: "N1" },
+        { x: 3, y: 0, type: "shifter" },
+        { x: 4, y: 0, type: "mirror", state: 1, rotatable: true },
+        { x: 4, y: 2, type: "splitter", state: 1, rotatable: true, label: "N2" },
+        { x: 4, y: 4, type: "wall" },
+        { x: 6, y: 2, type: "detector", target: 0, label: "END" },
+      ],
+    },
+    {
       name: "Narrow Channel",
       budget: 8,
       hint: "Guide the beam from START through the narrow rock channel, split it at the wave-splitter, and align both interferometer nodes (N1, N2) to hit END at +2.",
