@@ -184,6 +184,75 @@
   let animTime = 0;
   let lastTs = 0;
   let audioCtx = null;
+  let musicGain = null;
+  let musicInterval = null;
+  let stepCooldown = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  // Phase 17: Ambient deep-crust cobalt mine background music (Web Audio)
+  function startMiningMusic() {
+    if (!soundOn || musicInterval) return;
+    try {
+      ensureAudio();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+      musicGain.connect(audioCtx.destination);
+
+      // Low subterranean drone
+      const drone = audioCtx.createOscillator();
+      drone.type = "sine";
+      drone.frequency.setValueAtTime(55, audioCtx.currentTime); // A1
+      const droneGain = audioCtx.createGain();
+      droneGain.gain.setValueAtTime(0.55, audioCtx.currentTime);
+      drone.connect(droneGain);
+      droneGain.connect(musicGain);
+      drone.start();
+
+      // Gentle echoing crystal notes
+      const notes = [220, 261.63, 329.63, 392, 329.63, 293.66];
+      let noteIdx = 0;
+      musicInterval = setInterval(() => {
+        if (!soundOn || !audioCtx || !musicGain) return;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(notes[noteIdx % notes.length], audioCtx.currentTime);
+        noteIdx += 1;
+        g.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        g.gain.linearRampToValueAtTime(0.28, audioCtx.currentTime + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.4);
+        osc.connect(g);
+        g.connect(musicGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.45);
+      }, 1500);
+    } catch {
+      // Ignore autoplay restrictions
+    }
+  }
+
+  function stopMiningMusic() {
+    if (musicInterval) {
+      clearInterval(musicInterval);
+      musicInterval = null;
+    }
+    if (musicGain && audioCtx) {
+      try {
+        musicGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+      } catch {
+        // Ignore
+      }
+      musicGain = null;
+    }
+  }
 
   // Phase 14: Active magnetic ore tremors in Level 2 (Dual-Channel Cavity)
   const TREMOR_CYCLE = 7.7; // 4.5s calm + 1.8s warning + 1.4s active tremor
@@ -380,6 +449,13 @@
     const speed = Math.hypot(explorer.vx, explorer.vy);
     if (speed > 10) {
       explorer.walkPhase += dt * (speed / 22);
+      stepCooldown -= dt;
+      if (stepCooldown <= 0) {
+        stepCooldown = 0.28;
+        playTone(130, 0.045, "sine", 0.025);
+      }
+    } else {
+      stepCooldown = 0.05;
     }
   }
 
@@ -607,7 +683,17 @@
       }
       if (refunded > 0) {
         movesLeft = Math.min(moveBudget, movesLeft + refunded);
-        playTone(784, 0.14, "sine", 0.08);
+        const canceledNow = Array.from(currentExactLocked).some((k) => {
+          const d = detectorMap.get(k);
+          return d && d.target === 0 && !prevExactLocked.has(k);
+        });
+        if (canceledNow) {
+          // Wave cancellation chime
+          playTone(659.25, 0.16, "sine", 0.07);
+          setTimeout(() => playTone(987.77, 0.22, "triangle", 0.06), 70);
+        } else {
+          playTone(784, 0.14, "sine", 0.08);
+        }
       }
     }
     prevExactLocked = currentExactLocked;
@@ -1441,13 +1527,19 @@
 
   soundBtn.addEventListener("click", () => {
     soundOn = !soundOn;
-    soundBtn.textContent = `Sound: ${soundOn ? "On" : "Off"}`;
-    soundBtn.setAttribute("aria-pressed", String(soundOn));
+    soundBtn.textContent = soundOn ? "Mute" : "Unmute";
+    soundBtn.setAttribute("aria-pressed", String(!soundOn));
+    if (soundOn) {
+      startMiningMusic();
+    } else {
+      stopMiningMusic();
+    }
   });
 
   // Phase 3: Start screen controls
   playBtn.addEventListener("click", () => {
     playTone(523.25, 0.12, "sine", 0.07);
+    startMiningMusic();
     startScreen.classList.add("hidden");
   });
 
