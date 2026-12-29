@@ -744,15 +744,37 @@
       ctx.lineCap = "round";
 
       if (seg.amp === 0 && seg.hits >= 2) {
-        // Destructive cancellation
-        ctx.strokeStyle = "rgba(248, 113, 113, 0.7)";
-        ctx.lineWidth = 3;
-        ctx.setLineDash([8, 8]);
-        ctx.lineDashOffset = -animTime * 40;
+        // Phase 9: Destructive wave cancellation -> stabilized blue energy effect
+        ctx.strokeStyle = "rgba(56, 210, 255, 0.85)";
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = "#38f2ff";
+        ctx.shadowBlur = 14;
+        ctx.setLineDash([10, 6]);
+        ctx.lineDashOffset = -animTime * 44;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(ex, ey);
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Expanding blue cancellation shockwave rings at midpoint
+        const mx = (a.x + ex) * 0.5;
+        const my = (a.y + ey) * 0.5;
+        for (let i = 0; i < 2; i++) {
+          const p = (animTime * 1.1 + i * 0.5) % 1;
+          const r = 8 + p * 34;
+          ctx.strokeStyle = `rgba(56, 232, 255, ${(1 - p) * 0.78})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(mx, my, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Stabilized glowing blue core orb
+        ctx.fillStyle = "#c8f8ff";
+        ctx.beginPath();
+        ctx.arc(mx, my, 5.5, 0, Math.PI * 2);
+        ctx.fill();
       } else {
         const isCobalt = seg.amp > 0;
         const mag = Math.min(3, Math.abs(seg.amp));
@@ -923,15 +945,39 @@
       } else if (p.type === "detector") {
         const det = simResult.detectors.get(`${p.x},${p.y}`);
         const ok = det && det.satisfied;
+        const isCancelLocked = ok && p.target === 0;
         const targetColor =
           p.target === 0 ? "#f87171" : p.target > 0 ? "#38f2ff" : "#ffc857";
 
-        ctx.fillStyle = ok ? "rgba(52, 211, 153, 0.22)" : "rgba(10, 20, 42, 0.9)";
-        ctx.strokeStyle = ok ? "#34d399" : targetColor;
+        // Phase 9: Successful blue energy rings on wave cancellation detector
+        if (isCancelLocked) {
+          for (let i = 0; i < 2; i++) {
+            const rp = (animTime * 0.9 + i * 0.5) % 1;
+            ctx.strokeStyle = `rgba(56, 242, 255, ${(1 - rp) * 0.85})`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 32 + rp * 28, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          for (let i = 0; i < 6; i++) {
+            const ang = animTime * 2.1 + (i * Math.PI) / 3;
+            ctx.fillStyle = "#baf7ff";
+            ctx.beginPath();
+            ctx.arc(Math.cos(ang) * 40, Math.sin(ang) * 40, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = isCancelLocked
+          ? "rgba(56, 200, 255, 0.28)"
+          : ok
+            ? "rgba(52, 211, 153, 0.22)"
+            : "rgba(10, 20, 42, 0.9)";
+        ctx.strokeStyle = isCancelLocked ? "#38f2ff" : ok ? "#34d399" : targetColor;
         ctx.lineWidth = ok ? 4 : 3;
         if (ok) {
-          ctx.shadowColor = "#34d399";
-          ctx.shadowBlur = 18;
+          ctx.shadowColor = isCancelLocked ? "#38f2ff" : "#34d399";
+          ctx.shadowBlur = 20;
         }
         ctx.beginPath();
         ctx.arc(0, 0, 32, 0, Math.PI * 2);
@@ -939,7 +985,7 @@
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        ctx.fillStyle = ok ? "#d1fae5" : targetColor;
+        ctx.fillStyle = isCancelLocked ? "#e0fcff" : ok ? "#d1fae5" : targetColor;
         ctx.font = "bold 18px Segoe UI, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
